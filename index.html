@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MangoScan AI — Leaf Disease Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-deep: #1a3a2a;
+    --green-mid: #2d6a4f;
+    --green-bright: #40916c;
+    --green-light: #74c69d;
+    --mango-yellow: #f4a822;
+    --mango-orange: #e07b00;
+    --cream: #fdf6e3;
+    --cream-dark: #f0e6c8;
+    --red-disease: #c0392b;
+    --text-dark: #1a1a1a;
+    --text-mid: #4a4a4a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    background: rgba(26, 58, 42, 0.95);
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2.5rem;
+    height: 64px;
+    border-bottom: 1px solid rgba(116,198,157,0.2);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--mango-yellow);
+    letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--green-light); }
+  nav ul { list-style: none; display: flex; gap: 2rem; }
+  nav ul li a {
+    color: rgba(255,255,255,0.75);
+    text-decoration: none; font-size: 0.9rem; font-weight: 400;
+    transition: color 0.2s;
+  }
+  nav ul li a:hover { color: var(--mango-yellow); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh;
+    background: var(--green-deep);
+    position: relative;
+    display: flex; align-items: center;
+    overflow: hidden;
+    padding-top: 64px;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 70% at 80% 50%, rgba(64,145,108,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 50% at 10% 80%, rgba(244,168,34,0.08) 0%, transparent 60%);
+  }
+  .leaf-pattern {
+    position: absolute; right: -80px; top: 50%;
+    transform: translateY(-50%);
+    width: 520px; height: 520px;
+    opacity: 0.06;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='100' cy='100' rx='60' ry='90' fill='%2374c69d' transform='rotate(-20 100 100)'/%3E%3Cline x1='100' y1='20' x2='100' y2='180' stroke='%232d6a4f' stroke-width='3'/%3E%3Cline x1='60' y1='60' x2='100' y2='100' stroke='%232d6a4f' stroke-width='1.5'/%3E%3Cline x1='140' y1='60' x2='100' y2='100' stroke='%232d6a4f' stroke-width='1.5'/%3E%3Cline x1='55' y1='100' x2='100' y2='130' stroke='%232d6a4f' stroke-width='1.5'/%3E%3Cline x1='145' y1='100' x2='100' y2='130' stroke='%232d6a4f' stroke-width='1.5'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .hero-content {
+    position: relative; z-index: 2;
+    max-width: 680px;
+    padding: 0 3rem;
+    animation: fadeUp 0.9s ease both;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(244,168,34,0.15);
+    border: 1px solid rgba(244,168,34,0.3);
+    color: var(--mango-yellow);
+    font-size: 0.78rem; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 0.35rem 0.9rem; border-radius: 100px;
+    margin-bottom: 1.5rem;
+  }
+  .hero-badge::before { content: '●'; font-size: 0.5rem; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.8rem, 5vw, 4.5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    color: #fff;
+    margin-bottom: 1.5rem;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--mango-yellow);
+  }
+  .hero-sub {
+    color: rgba(255,255,255,0.65);
+    font-size: 1.1rem; font-weight: 300; line-height: 1.7;
+    max-width: 520px;
+    margin-bottom: 2.5rem;
+  }
+  .hero-cta {
+    display: flex; gap: 1rem; flex-wrap: wrap;
+  }
+  .btn-primary {
+    background: var(--mango-yellow);
+    color: var(--green-deep);
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 500;
+    padding: 0.85rem 2rem; border-radius: 8px;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary:hover { background: var(--mango-orange); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(244,168,34,0.3); }
+  .btn-ghost {
+    background: transparent;
+    color: rgba(255,255,255,0.8);
+    border: 1px solid rgba(255,255,255,0.25);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem; font-weight: 400;
+    padding: 0.85rem 2rem; border-radius: 8px;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-ghost:hover { border-color: rgba(255,255,255,0.6); color: #fff; }
+
+  .hero-stats {
+    position: absolute; bottom: 2.5rem; left: 3rem; right: 3rem;
+    display: flex; gap: 3rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 2rem;
+    animation: fadeUp 1s 0.3s ease both;
+    opacity: 0;
+  }
+  .stat { }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700;
+    color: var(--green-light);
+  }
+  .stat-label {
+    font-size: 0.8rem; color: rgba(255,255,255,0.45);
+    margin-top: 0.2rem;
+  }
+
+  /* ── SCANNER SECTION ── */
+  #scanner {
+    background: var(--cream);
+    padding: 6rem 2rem;
+  }
+  .section-label {
+    font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--green-bright);
+    margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 3.5vw, 2.8rem);
+    font-weight: 700; line-height: 1.15;
+    color: var(--green-deep);
+    margin-bottom: 0.75rem;
+  }
+  .section-sub {
+    color: var(--text-mid); font-size: 1rem; font-weight: 300;
+    max-width: 480px; line-height: 1.7;
+    margin-bottom: 3rem;
+  }
+
+  .scanner-layout {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2.5rem; align-items: start;
+  }
+
+  /* Upload zone */
+  .upload-panel {
+    background: #fff;
+    border: 2px dashed #d4e8db;
+    border-radius: 16px;
+    padding: 2.5rem;
+    text-align: center;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+    position: relative;
+    min-height: 320px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .upload-panel.drag-over {
+    border-color: var(--green-bright);
+    background: rgba(64,145,108,0.04);
+  }
+  .upload-panel.has-image {
+    border-style: solid;
+    border-color: var(--green-bright);
+    padding: 0;
+    overflow: hidden;
+  }
+  .upload-icon {
+    width: 60px; height: 60px;
+    background: rgba(64,145,108,0.1);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-size: 1.6rem;
+  }
+  .upload-text { font-size: 1rem; color: var(--text-dark); font-weight: 500; margin-bottom: 0.4rem; }
+  .upload-hint { font-size: 0.82rem; color: #999; }
+  .upload-btn {
+    margin-top: 1.25rem;
+    background: var(--green-deep);
+    color: #fff; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem; padding: 0.65rem 1.5rem;
+    border-radius: 8px; transition: background 0.2s;
+  }
+  .upload-btn:hover { background: var(--green-bright); }
+  #file-input { display: none; }
+  #preview-img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: none;
+    border-radius: 14px;
+  }
+  .remove-btn {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.55);
+    color: #fff; border: none; cursor: pointer;
+    border-radius: 50%; width: 28px; height: 28px;
+    font-size: 0.8rem; display: none;
+    align-items: center; justify-content: center;
+    z-index: 5;
+  }
+
+  .analyze-btn {
+    width: 100%;
+    margin-top: 1.25rem;
+    background: var(--green-mid);
+    color: #fff; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 500;
+    padding: 1rem; border-radius: 10px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  }
+  .analyze-btn:hover:not(:disabled) { background: var(--green-bright); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(45,106,79,0.3); }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .analyze-btn .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results panel */
+  .results-panel {
+    background: #fff;
+    border-radius: 16px;
+    padding: 2rem;
+    border: 1px solid #e8f0eb;
+    min-height: 320px;
+  }
+  .results-empty {
+    height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 280px;
+    color: #bbb; text-align: center;
+  }
+  .results-empty svg { margin-bottom: 1rem; opacity: 0.4; }
+  .results-empty p { font-size: 0.9rem; line-height: 1.6; }
+
+  .results-content { display: none; }
+  .results-content.visible { display: block; }
+
+  .disease-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .disease-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 700;
+    color: var(--green-deep);
+    line-height: 1.2;
+  }
+  .disease-name.healthy { color: var(--green-bright); }
+  .disease-name.diseased { color: var(--red-disease); }
+
+  .confidence-badge {
+    background: rgba(64,145,108,0.12);
+    color: var(--green-mid);
+    font-size: 0.82rem; font-weight: 500;
+    padding: 0.3rem 0.75rem; border-radius: 100px;
+    white-space: nowrap;
+  }
+  .confidence-badge.high { background: rgba(64,145,108,0.12); color: var(--green-mid); }
+  .confidence-badge.medium { background: rgba(244,168,34,0.15); color: #b07500; }
+  .confidence-badge.low { background: rgba(192,57,43,0.1); color: var(--red-disease); }
+
+  .metric-row { margin-bottom: 1.5rem; }
+  .metric-label {
+    font-size: 0.78rem; font-weight: 500; letter-spacing: 0.06em;
+    text-transform: uppercase; color: #888; margin-bottom: 0.5rem;
+    display: flex; justify-content: space-between;
+  }
+  .metric-label span { color: var(--text-dark); font-weight: 600; letter-spacing: 0; font-size: 0.85rem; text-transform: none; }
+  .progress-bar {
+    height: 8px; background: #f0f0f0; border-radius: 100px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 100px;
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+  .progress-fill.severity-low { background: var(--green-bright); }
+  .progress-fill.severity-mid { background: var(--mango-yellow); }
+  .progress-fill.severity-high { background: var(--red-disease); }
+
+  .classes-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0.6rem; margin-top: 0.75rem;
+  }
+  .class-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.4rem 0.75rem;
+    background: #f8faf9; border-radius: 8px;
+    font-size: 0.78rem;
+  }
+  .class-item.top { background: rgba(64,145,108,0.1); }
+  .class-name { color: var(--text-mid); }
+  .class-score { font-weight: 600; color: var(--green-mid); }
+
+  .segmentation-box {
+    margin-top: 1.5rem;
+    background: #f8faf9; border-radius: 12px;
+    overflow: hidden; position: relative;
+  }
+  .seg-label {
+    position: absolute; top: 0.6rem; left: 0.75rem;
+    background: rgba(26,58,42,0.75);
+    color: #fff; font-size: 0.7rem; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 0.2rem 0.5rem; border-radius: 4px;
+  }
+  #seg-preview {
+    width: 100%; height: 160px; object-fit: cover;
+    display: block;
+  }
+  .seg-placeholder {
+    height: 160px; display: flex; align-items: center; justify-content: center;
+    color: #aaa; font-size: 0.85rem; gap: 0.5rem;
+  }
+
+  .recommendation-box {
+    margin-top: 1.5rem;
+    background: rgba(244,168,34,0.08);
+    border: 1px solid rgba(244,168,34,0.25);
+    border-radius: 10px; padding: 1rem;
+  }
+  .rec-title { font-size: 0.78rem; font-weight: 500; color: #b07500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+  .rec-text { font-size: 0.88rem; color: var(--text-mid); line-height: 1.6; }
+
+  /* ── HOW IT WORKS ── */
+  #how-it-works {
+    background: var(--green-deep);
+    padding: 6rem 2rem;
+  }
+  #how-it-works .section-label { color: var(--green-light); }
+  #how-it-works .section-title { color: #fff; }
+  #how-it-works .section-sub { color: rgba(255,255,255,0.55); }
+  .steps-grid {
+    max-width: 1000px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+  }
+  .step-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(116,198,157,0.12);
+    border-radius: 14px; padding: 1.75rem 1.5rem;
+    position: relative;
+  }
+  .step-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem; font-weight: 900;
+    color: rgba(116,198,157,0.12);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .step-title {
+    font-size: 1rem; font-weight: 500; color: #fff;
+    margin-bottom: 0.5rem;
+  }
+  .step-desc { font-size: 0.85rem; color: rgba(255,255,255,0.45); line-height: 1.6; }
+  .step-icon {
+    font-size: 1.5rem; margin-bottom: 0.75rem;
+  }
+
+  /* ── DISEASES ── */
+  #diseases {
+    padding: 6rem 2rem;
+    background: var(--cream-dark);
+  }
+  .diseases-grid {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+  .disease-card {
+    background: #fff; border-radius: 12px; padding: 1.25rem;
+    border: 1px solid #e8f0eb;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .disease-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(26,58,42,0.1); }
+  .disease-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    margin-bottom: 0.75rem;
+  }
+  .disease-card-name { font-size: 0.95rem; font-weight: 500; color: var(--green-deep); margin-bottom: 0.3rem; }
+  .disease-card-desc { font-size: 0.78rem; color: #888; line-height: 1.5; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--green-deep);
+    padding: 2.5rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(116,198,157,0.1);
+  }
+  .footer-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; font-weight: 700;
+    color: var(--mango-yellow);
+  }
+  .footer-note { font-size: 0.8rem; color: rgba(255,255,255,0.35); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .scanner-layout { grid-template-columns: 1fr; }
+    .steps-grid { grid-template-columns: 1fr 1fr; }
+    .diseases-grid { grid-template-columns: 1fr 1fr; }
+    nav ul { display: none; }
+    .hero-stats { flex-wrap: wrap; gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Mango<span>Scan</span></div>
+  <ul>
+    <li><a href="#scanner">Scan Leaf</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#diseases">Diseases</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="leaf-pattern"></div>
+  <div class="hero-content">
+    <div class="hero-badge">AI-Powered Detection</div>
+    <h1>Diagnose mango<br>leaf disease <em>instantly</em></h1>
+    <p class="hero-sub">Upload a photo of a mango leaf. Our YOLOv8 deep learning model identifies the disease, estimates severity, and highlights infected regions — in seconds.</p>
+    <div class="hero-cta">
+      <a href="#scanner" class="btn-primary">Scan a Leaf →</a>
+      <a href="#how-it-works" class="btn-ghost">See How It Works</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">8</div>
+      <div class="stat-label">Disease classes detected</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">~100%</div>
+      <div class="stat-label">Validation accuracy (Top-1)</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">YOLOv8</div>
+      <div class="stat-label">Classification + segmentation</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">&lt;2s</div>
+      <div class="stat-label">Average inference time</div>
+    </div>
+  </div>
+</section>
+
+<!-- SCANNER -->
+<section id="scanner">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="section-label">Try It Now</div>
+    <h2 class="section-title">Upload a mango leaf image</h2>
+    <p class="section-sub">Drag and drop or browse to upload. Supported formats: JPG, PNG, WEBP.</p>
+    <div class="scanner-layout">
+
+      <!-- Upload panel -->
+      <div>
+        <div class="upload-panel" id="upload-zone">
+          <div class="upload-icon">🍃</div>
+          <div class="upload-text">Drop your image here</div>
+          <div class="upload-hint">JPG, PNG or WEBP · Max 10 MB</div>
+          <button class="upload-btn" onclick="document.getElementById('file-input').click()">Browse files</button>
+          <input type="file" id="file-input" accept="image/*">
+          <img id="preview-img" alt="Leaf preview">
+          <button class="remove-btn" id="remove-btn" title="Remove image">✕</button>
+        </div>
+        <button class="analyze-btn" id="analyze-btn" disabled onclick="analyzeLeaf()">
+          <div class="spinner" id="spinner"></div>
+          <span id="btn-text">Analyze Leaf</span>
+        </button>
+      </div>
+
+      <!-- Results panel -->
+      <div class="results-panel">
+        <div class="results-empty" id="results-empty">
+          <svg width="48" height="48" fill="none" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="20" stroke="#ccc" stroke-width="2"/>
+            <path d="M16 28 Q24 16 32 28" stroke="#ccc" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <circle cx="19" cy="21" r="2" fill="#ccc"/>
+            <circle cx="29" cy="21" r="2" fill="#ccc"/>
+          </svg>
+          <p>Upload a mango leaf image<br>and click <strong>Analyze</strong> to get results</p>
+        </div>
+
+        <div class="results-content" id="results-content">
+          <div class="disease-header">
+            <div>
+              <div style="font-size:0.75rem;color:#888;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.25rem;">Detected Disease</div>
+              <div class="disease-name" id="result-disease-name">—</div>
+            </div>
+            <div class="confidence-badge" id="result-conf-badge">—</div>
+          </div>
+
+          <!-- Confidence bar -->
+          <div class="metric-row">
+            <div class="metric-label">Confidence <span id="result-conf-pct">—</span></div>
+            <div class="progress-bar"><div class="progress-fill severity-low" id="conf-bar"></div></div>
+          </div>
+
+          <!-- Severity bar -->
+          <div class="metric-row">
+            <div class="metric-label">Severity Index <span id="result-severity-pct">—</span></div>
+            <div class="progress-bar"><div class="progress-fill" id="severity-bar"></div></div>
+          </div>
+
+          <!-- Top class probabilities -->
+          <div style="font-size:0.75rem;color:#888;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;">Top Predictions</div>
+          <div class="classes-grid" id="classes-grid"></div>
+
+          <!-- Segmentation preview -->
+          <div class="segmentation-box">
+            <div class="seg-label">Segmentation Mask</div>
+            <div class="seg-placeholder" id="seg-placeholder">
+              <span>🔬</span> Segmentation overlay will appear here
+            </div>
+            <img id="seg-preview" alt="Segmentation mask" style="display:none;">
+          </div>
+
+          <!-- Recommendation -->
+          <div class="recommendation-box">
+            <div class="rec-title">💡 Recommendation</div>
+            <div class="rec-text" id="result-recommendation">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works">
+  <div style="max-width:1000px;margin:0 auto;text-align:center;">
+    <div class="section-label">Process</div>
+    <h2 class="section-title">How MangoScan Works</h2>
+    <p class="section-sub" style="margin:0 auto 3rem;">A two-model pipeline built with YOLOv8 — from raw image to actionable disease insight.</p>
+  </div>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-number">01</div>
+      <div class="step-icon">📤</div>
+      <div class="step-title">Upload</div>
+      <div class="step-desc">You upload a mango leaf photo via the web interface. Accepted formats: JPG, PNG, WEBP.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">02</div>
+      <div class="step-icon">🔍</div>
+      <div class="step-title">Classify</div>
+      <div class="step-desc">YOLOv8n-cls identifies the disease class across 8 categories with confidence scores.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">03</div>
+      <div class="step-icon">🗺️</div>
+      <div class="step-title">Segment</div>
+      <div class="step-desc">YOLO_SeverityNet draws pixel-level masks on infected regions to estimate disease spread.</div>
+    </div>
+    <div class="step-card">
+      <div class="step-number">04</div>
+      <div class="step-icon">📊</div>
+      <div class="step-title">Report</div>
+      <div class="step-desc">Results show disease name, severity index, visual overlay, and treatment recommendation.</div>
+    </div>
+  </div>
+</section>
+
+<!-- DISEASES -->
+<section id="diseases">
+  <div style="max-width:1100px;margin:0 auto;">
+    <div class="section-label">Coverage</div>
+    <h2 class="section-title">Diseases We Detect</h2>
+    <p class="section-sub">Trained on the MangoLeafBD dataset across 8 classes.</p>
+    <div class="diseases-grid">
+      <div class="disease-card"><div class="disease-dot" style="background:#e07b00;"></div><div class="disease-card-name">Anthracnose</div><div class="disease-card-desc">Fungal infection causing dark lesions on leaves and fruit.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#c0392b;"></div><div class="disease-card-name">Bacterial Canker</div><div class="disease-card-desc">Water-soaked lesions that turn brown with yellow halos.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#8e44ad;"></div><div class="disease-card-name">Cutting Weevil</div><div class="disease-card-desc">Insect damage leaving distinctive cut marks on leaf margins.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#d35400;"></div><div class="disease-card-name">Die Back</div><div class="disease-card-desc">Progressive branch and leaf tip necrosis from fungal attack.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#f39c12;"></div><div class="disease-card-name">Gall Midge</div><div class="disease-card-desc">Larvae cause irregular galls and deformities on leaves.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#27ae60;"></div><div class="disease-card-name">Healthy</div><div class="disease-card-desc">No disease detected — vibrant, undamaged leaf tissue.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#bdc3c7;"></div><div class="disease-card-name">Powdery Mildew</div><div class="disease-card-desc">White powdery coating caused by fungal spores on leaf surface.</div></div>
+      <div class="disease-card"><div class="disease-dot" style="background:#2c3e50;"></div><div class="disease-card-name">Sooty Mould</div><div class="disease-card-desc">Black mould growth secondary to honeydew-secreting insects.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MangoScan AI</div>
+  <div class="footer-note">Capstone Project · YOLOv8 Classification + Segmentation · MangoLeafBD Dataset</div>
+  <div class="footer-note">Frontend Phase 1 · Backend integration pending</div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════
+     API MODULE — YOUR FRIEND EDITS THIS SECTION
+     ═══════════════════════════════════════════════ -->
+<script>
+/**
+ * ═══════════════════════════════════════════════════════
+ *  api.js — BACKEND CONTRACT
+ *  -------------------------------------------------------
+ *  Your friend needs to implement ONE endpoint:
+ *
+ *  POST /api/predict
+ *  Body: FormData with field "image" (the uploaded file)
+ *
+ *  Expected JSON response shape:
+ *  {
+ *    disease: "Anthracnose",          // string — detected class
+ *    confidence: 0.97,               // float 0-1
+ *    severity: 0.62,                 // float 0-1 (from segmentation mask area ratio)
+ *    all_classes: [                  // top-5 predictions sorted by confidence
+ *      { name: "Anthracnose", score: 0.97 },
+ *      { name: "Die Back",    score: 0.02 },
+ *      ...
+ *    ],
+ *    mask_image_url: "https://...",  // URL of segmentation overlay image (or null)
+ *    recommendation: "Apply copper-based fungicide. Remove infected leaves."
+ *  }
+ * ═══════════════════════════════════════════════════════
+ */
+
+const API_BASE = "http://localhost:8000"; // ← your friend changes this to their server URL
+
+async function callPredictAPI(imageFile) {
+  const formData = new FormData();
+  formData.append("image", imageFile);
+
+  const response = await fetch(`${API_BASE}/api/predict`, {
+    method: "POST",
+    body: formData
+  });
+
+  if (!response.ok) throw new Error(`Server error: ${response.status}`);
+  return await response.json();
+}
+
+/**
+ * MOCK DATA — used until backend is ready.
+ * Delete this function and swap callPredictAPI() once backend is live.
+ */
+function mockPredictAPI(imageFile) {
+  const diseases = [
+    { disease: "Anthracnose", severity: 0.68, recommendation: "Apply copper-based fungicide immediately. Remove and destroy heavily infected leaves. Improve air circulation around the canopy." },
+    { disease: "Bacterial Canker", severity: 0.55, recommendation: "Prune infected tissue with sterilised tools. Apply Bordeaux mixture or copper oxychloride spray." },
+    { disease: "Cutting Weevil", severity: 0.40, recommendation: "Use recommended insecticides. Collect and destroy fallen leaves. Monitor for adult weevil activity." },
+    { disease: "Die Back", severity: 0.72, recommendation: "Cut back infected branches to healthy wood. Apply fungicidal paste on cut ends. Improve drainage." },
+    { disease: "Gall Midge", severity: 0.35, recommendation: "Spray chlorpyrifos or dimethoate at bud-swell stage. Collect and burn infested plant material." },
+    { disease: "Healthy", severity: 0.0, recommendation: "No disease detected. Continue regular monitoring and good agricultural practices." },
+    { disease: "Powdery Mildew", severity: 0.50, recommendation: "Apply sulphur dust or wettable sulphur. Avoid overhead irrigation. Ensure good canopy ventilation." },
+    { disease: "Sooty Mould", severity: 0.45, recommendation: "Control the honeydew-secreting insects (scale, aphids) first. Wash leaves with mild soapy water." },
+  ];
+  const pick = diseases[Math.floor(Math.random() * diseases.length)];
+  const allClasses = diseases
+    .map(d => ({ name: d.disease, score: d.disease === pick.disease ? pick.severity + 0.3 : Math.random() * 0.1 }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map((d, i) => ({ ...d, score: i === 0 ? 0.85 + Math.random() * 0.14 : Math.random() * 0.08 }));
+  allClasses[0].name = pick.disease;
+  return new Promise(resolve => setTimeout(() => resolve({
+    disease: pick.disease,
+    confidence: allClasses[0].score,
+    severity: pick.severity,
+    all_classes: allClasses,
+    mask_image_url: null, // no real mask in mock
+    recommendation: pick.recommendation
+  }), 1800));
+}
+
+// ── TOGGLE: flip to callPredictAPI when backend is ready ──
+const USE_MOCK = true; // ← your friend sets this to false
+const predict = USE_MOCK ? mockPredictAPI : callPredictAPI;
+</script>
+
+<!-- ═══════════════════════════════════════════════
+     UI LOGIC
+     ═══════════════════════════════════════════════ -->
+<script>
+let uploadedFile = null;
+
+const uploadZone  = document.getElementById('upload-zone');
+const fileInput   = document.getElementById('file-input');
+const previewImg  = document.getElementById('preview-img');
+const removeBtn   = document.getElementById('remove-btn');
+const analyzeBtn  = document.getElementById('analyze-btn');
+
+// Drag and drop
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadImage(file);
+});
+uploadZone.addEventListener('click', e => {
+  if (e.target === uploadZone) fileInput.click();
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) loadImage(fileInput.files[0]);
+});
+
+function loadImage(file) {
+  uploadedFile = file;
+  const url = URL.createObjectURL(file);
+  previewImg.src = url;
+  previewImg.style.display = 'block';
+  removeBtn.style.display = 'flex';
+  uploadZone.classList.add('has-image');
+  uploadZone.querySelector('.upload-icon').style.display = 'none';
+  uploadZone.querySelector('.upload-text').style.display = 'none';
+  uploadZone.querySelector('.upload-hint').style.display = 'none';
+  uploadZone.querySelector('.upload-btn').style.display = 'none';
+  analyzeBtn.disabled = false;
+  // Reset results
+  document.getElementById('results-empty').style.display = 'flex';
+  document.getElementById('results-content').classList.remove('visible');
+}
+
+removeBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  uploadedFile = null;
+  previewImg.src = ''; previewImg.style.display = 'none';
+  removeBtn.style.display = 'none';
+  uploadZone.classList.remove('has-image');
+  uploadZone.querySelector('.upload-icon').style.display = '';
+  uploadZone.querySelector('.upload-text').style.display = '';
+  uploadZone.querySelector('.upload-hint').style.display = '';
+  uploadZone.querySelector('.upload-btn').style.display = '';
+  analyzeBtn.disabled = true;
+  fileInput.value = '';
+  document.getElementById('results-empty').style.display = 'flex';
+  document.getElementById('results-content').classList.remove('visible');
+});
+
+async function analyzeLeaf() {
+  if (!uploadedFile) return;
+
+  // Loading state
+  analyzeBtn.disabled = true;
+  document.getElementById('spinner').style.display = 'block';
+  document.getElementById('btn-text').textContent = 'Analyzing…';
+  document.getElementById('results-empty').style.display = 'flex';
+  document.getElementById('results-content').classList.remove('visible');
+
+  try {
+    const result = await predict(uploadedFile);
+    renderResults(result);
+  } catch (err) {
+    alert('Analysis failed: ' + err.message + '\n\nMake sure the backend server is running.');
+  } finally {
+    analyzeBtn.disabled = false;
+    document.getElementById('spinner').style.display = 'none';
+    document.getElementById('btn-text').textContent = 'Analyze Again';
+  }
+}
+
+function renderResults(data) {
+  const isHealthy = data.disease === 'Healthy';
+  const confPct   = Math.round(data.confidence * 100);
+  const sevPct    = Math.round(data.severity * 100);
+
+  // Disease name
+  const nameEl = document.getElementById('result-disease-name');
+  nameEl.textContent = data.disease;
+  nameEl.className = 'disease-name ' + (isHealthy ? 'healthy' : 'diseased');
+
+  // Confidence badge
+  const badge = document.getElementById('result-conf-badge');
+  badge.textContent = confPct + '% confidence';
+  badge.className = 'confidence-badge ' + (confPct >= 80 ? 'high' : confPct >= 60 ? 'medium' : 'low');
+
+  // Confidence bar
+  document.getElementById('result-conf-pct').textContent = confPct + '%';
+  const confBar = document.getElementById('conf-bar');
+  confBar.style.width = '0%';
+  confBar.className = 'progress-fill severity-low';
+  setTimeout(() => confBar.style.width = confPct + '%', 50);
+
+  // Severity bar
+  document.getElementById('result-severity-pct').textContent = isHealthy ? 'None' : sevPct + '%';
+  const sevBar = document.getElementById('severity-bar');
+  sevBar.style.width = '0%';
+  sevBar.className = 'progress-fill ' + (sevPct < 30 ? 'severity-low' : sevPct < 65 ? 'severity-mid' : 'severity-high');
+  setTimeout(() => sevBar.style.width = (isHealthy ? 0 : sevPct) + '%', 50);
+
+  // Top classes
+  const grid = document.getElementById('classes-grid');
+  grid.innerHTML = '';
+  (data.all_classes || []).slice(0, 6).forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'class-item' + (i === 0 ? ' top' : '');
+    div.innerHTML = `<span class="class-name">${c.name}</span><span class="class-score">${Math.round(c.score * 100)}%</span>`;
+    grid.appendChild(div);
+  });
+
+  // Segmentation
+  const segImg = document.getElementById('seg-preview');
+  const segPlaceholder = document.getElementById('seg-placeholder');
+  if (data.mask_image_url) {
+    segImg.src = data.mask_image_url;
+    segImg.style.display = 'block';
+    segPlaceholder.style.display = 'none';
+  } else {
+    segImg.style.display = 'none';
+    segPlaceholder.style.display = 'flex';
+  }
+
+  // Recommendation
+  document.getElementById('result-recommendation').textContent = data.recommendation || '—';
+
+  // Show results
+  document.getElementById('results-empty').style.display = 'none';
+  document.getElementById('results-content').classList.add('visible');
+
+  // Scroll to results on mobile
+  if (window.innerWidth < 768) {
+    document.getElementById('results-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+</script>
+</body>
+</html>
