@@ -685,7 +685,7 @@
  * ═══════════════════════════════════════════════════════
  */
 
-const API_BASE = "http://localhost:8000"; // ← your friend changes this to their server URL
+const API_BASE = "https://mangoscan-backend.onrender.com"; // ← your friend changes this to their server URL
 
 async function callPredictAPI(imageFile) {
   const formData = new FormData();
@@ -733,7 +733,7 @@ function mockPredictAPI(imageFile) {
 }
 
 // ── TOGGLE: flip to callPredictAPI when backend is ready ──
-const USE_MOCK = true; // ← your friend sets this to false
+const USE_MOCK = false; // ← your friend sets this to false
 const predict = USE_MOCK ? mockPredictAPI : callPredictAPI;
 </script>
 
